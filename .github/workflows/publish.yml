@@ -1,0 +1,46 @@
+name: Publish catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-index
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate indexes from current main
+        run: |
+          git fetch origin refs/heads/main
+          git checkout --detach FETCH_HEAD
+          python3 -m venv "$RUNNER_TEMP/catalog-venv"
+          python="$RUNNER_TEMP/catalog-venv/bin/python"
+          "$python" -m pip install -r scripts/requirements.txt
+          "$python" scripts/catalog.py index --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/index"
+      - name: Publish generated branch
+        run: |
+          target="$RUNNER_TEMP/catalog"
+          if git ls-remote --exit-code --heads origin catalog >/dev/null; then
+            git fetch origin refs/heads/catalog
+            git worktree add --detach "$target" FETCH_HEAD
+          else
+            git worktree add --detach "$target" HEAD
+            git -C "$target" switch --orphan catalog
+          fi
+          cp -R "$RUNNER_TEMP/index/." "$target/"
+          git -C "$target" add -- index.json preset/index.json
+          if git -C "$target" diff --cached --quiet; then exit 0; fi
+          git -C "$target" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m ':robot: chore(catalog): publish resource indexes'
+          git -C "$target" push origin HEAD:refs/heads/catalog

@@ -1,0 +1,31 @@
+name: Validate catalog
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check schemas, resources and bundle
+        run: |
+          python3 -m venv "$RUNNER_TEMP/catalog-venv"
+          python="$RUNNER_TEMP/catalog-venv/bin/python"
+          "$python" -m pip install -r scripts/requirements.txt
+          "$python" scripts/catalog.py index --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/index"
+          for manifest in preset/*/config.json; do
+            if [ ! -f "$manifest" ]; then continue; fi
+            id=$(basename "$(dirname "$manifest")")
+            output="$RUNNER_TEMP/$id.waldenbundle"
+            "$python" scripts/catalog.py bundle "$id" --output "$output"
+            "$python" -m zipfile -t "$output"
+          done

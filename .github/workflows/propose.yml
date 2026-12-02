@@ -1,0 +1,72 @@
+name: Draft resource proposal
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Accepted issue number
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: catalog-proposal-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    if: github.event.label.name == 'accepted' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+      ACTOR: ${{ github.actor }}
+      PROPOSAL_TOKEN: ${{ secrets.CATALOG_PROPOSAL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Prepare a draft pull request
+        shell: bash
+        run: |
+          [[ "$ISSUE_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" --jq .permission)
+          [[ "$permission" == admin || "$permission" == maintain || "$permission" == write ]]
+          gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -Fx accepted
+          branch="proposal/issue-$ISSUE_NUMBER"
+          existing=$(gh pr list --state open --base main --head "$branch" --json number --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git switch -c "$branch" FETCH_HEAD
+          else
+            git switch -c "$branch"
+            mkdir -p proposals
+            printf 'See #%s. Replace this note with the resource manifest and assets before marking the PR ready.\n' \
+              "$ISSUE_NUMBER" > "proposals/issue-$ISSUE_NUMBER.md"
+            git add -- "proposals/issue-$ISSUE_NUMBER.md"
+            git commit -m ":memo: docs(catalog): draft resource proposal #$ISSUE_NUMBER"
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          if [[ -n "$PROPOSAL_TOKEN" ]]; then
+            GH_TOKEN="$PROPOSAL_TOKEN" gh pr create --draft --base main --head "$branch" \
+              --title "Resource proposal #$ISSUE_NUMBER" \
+              --body "Closes #$ISSUE_NUMBER. Add the resource manifest and assets before requesting review."
+          else
+            link="$GITHUB_SERVER_URL/$GH_REPO/compare/main...${branch}?expand=1"
+            body="Proposal branch: [open a draft pull request]($link). Add the resource manifest and assets before requesting review."
+            if ! gh issue view "$ISSUE_NUMBER" --json comments --jq '.comments[] | select(.author.login == "app/github-actions" or .author.login == "github-actions") | .body' | grep -Fxq "$body"; then
+              gh issue comment "$ISSUE_NUMBER" --body "$body"
+            fi
+            printf '[Open a draft pull request](%s)\n' "$link" >> "$GITHUB_STEP_SUMMARY"
+          fi

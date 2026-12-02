@@ -1,0 +1,34 @@
+name: Propose a resource
+description: Suggest a container configuration for the catalog
+title: "[Resource] "
+labels: [resource]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Resource type
+      options:
+        - Container configuration
+    validations:
+      required: true
+  - type: input
+    id: id
+    attributes:
+      label: Proposed ID
+      description: Use lowercase letters, digits and hyphens.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Upstream and license
+      description: Include source links and licenses for any packaged material.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test environment
+      description: Include Walden version, container distribution and runtime.
+    validations:
+      required: true
