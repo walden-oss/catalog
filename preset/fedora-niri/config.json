@@ -1,0 +1,94 @@
+{
+  "$schema": "../../schema/container-config/v2.schema.json",
+  "schema": 2,
+  "id": "fedora-niri",
+  "name": "Fedora 45 (Niri)",
+  "version": "1.0.0",
+  "summary": "Fedora 45 with Niri, Foot and Fuzzel.",
+  "license": "GPL-2.0-or-later",
+  "launch": {
+    "primaryId": "niri",
+    "actions": [
+      {
+        "id": "niri",
+        "label": "Niri",
+        "kind": "wayland",
+        "argv": [
+          "/usr/bin/niri",
+          "--config",
+          "/etc/niri/config.kdl"
+        ],
+        "environment": {
+          "XDG_CURRENT_DESKTOP": "niri"
+        },
+        "requiresFiles": [
+          "/etc/niri/config.kdl"
+        ]
+      }
+    ]
+  },
+  "install": {
+    "rootfs": {
+      "source": "fedora",
+      "architecture": "aarch64",
+      "version": "45",
+      "url": "https://registry.fedoraproject.org/v2/fedora/blobs/sha256:7e7f11a25f1d029c0e346796b864bdf5f9a5dbe0657a5ac88d558c1105a92be3",
+      "sha256": "7e7f11a25f1d029c0e346796b864bdf5f9a5dbe0657a5ac88d558c1105a92be3",
+      "size": 70378935,
+      "redirectHosts": [
+        "cdn.registry.fedoraproject.org"
+      ]
+    },
+    "packageInstall": {
+      "argv": [
+        "/usr/bin/dnf",
+        "-y",
+        "--setopt=install_weak_deps=false",
+        "install"
+      ]
+    },
+    "packages": [
+      "niri",
+      "foot",
+      "fuzzel",
+      "dbus-daemon",
+      "python3",
+      "mesa-dri-drivers",
+      "dejavu-sans-fonts",
+      "xkeyboard-config",
+      "dejavu-sans-mono-fonts"
+    ],
+    "files": [
+      {
+        "path": "/etc/niri/config.kdl",
+        "asset": "assets/niri/config.kdl",
+        "replace": true
+      }
+    ],
+    "verify": [
+      {
+        "argv": [
+          "/usr/bin/niri",
+          "--version"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/niri",
+          "validate",
+          "--config",
+          "/etc/niri/config.kdl"
+        ]
+      }
+    ],
+    "cleanup": [
+      {
+        "argv": [
+          "/usr/bin/dnf",
+          "clean",
+          "all"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+hotkey-overlay {
+    skip-at-startup
+}
+
+binds {
+    Mod+T { spawn "foot"; }
+    Mod+D { spawn "fuzzel"; }
+    Mod+Q { close-window; }
+    Mod+Shift+E { quit; }
+}

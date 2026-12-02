@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/walden-oss/catalog/main/schema/container-config/v2.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "schema": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$",
+      "maxLength": 32
+    },
+    "summary": {
+      "type": "string",
+      "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]*$",
+      "maxLength": 280
+    },
+    "license": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.+ -]+$",
+      "maxLength": 120
+    },
+    "launch": {
+      "$ref": "#/$defs/launch"
+    },
+    "install": {
+      "$ref": "#/$defs/install"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "launch"
+  ],
+  "$defs": {
+    "guestPath": {
+      "type": "string",
+      "pattern": "^(?!.*\\/\\.{1,2}(?:\\/|$))/[^\\x00-\\x1F\\x7F-\\x9F]*$",
+      "maxLength": 1024
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(?!.*\\/\\.{1,2}(?:\\/|$))/[^\\x00-\\x1F\\x7F-\\x9F]*$",
+          "maxLength": 1024,
+          "not": {
+            "pattern": "/$"
+          }
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 262144
+        },
+        "asset": {
+          "type": "string",
+          "pattern": "^assets/(?:[A-Za-z0-9][A-Za-z0-9._-]{0,127}/)*[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "maxLength": 512
+        },
+        "replace": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "asset"
+          ]
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "argv": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\x00]*$",
+            "maxLength": 4096
+          },
+          "minItems": 1,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/guestPath"
+            }
+          ]
+        },
+        "workingDirectory": {
+          "$ref": "#/$defs/guestPath"
+        },
+        "environment": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z_0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[^\\x00]*$",
+            "maxLength": 4096
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "argv"
+      ]
+    },
+    "rootfs": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,31}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+        },
+        "architecture": {
+          "enum": [
+            "aarch64",
+            "armv7l",
+            "i686",
+            "x86_64",
+            "riscv64"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^/#?@]+(?:[/?][^#]*)?$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "redirectHosts": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9.-]{1,253}$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "version",
+        "architecture",
+        "url",
+        "sha256",
+        "size"
+      ]
+    },
+    "install": {
+      "type": "object",
+      "properties": {
+        "rootfs": {
+          "$ref": "#/$defs/rootfs"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        },
+        "packages": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9+._-]{0,127}$"
+          }
+        },
+        "packageInstall": {
+          "$ref": "#/$defs/command"
+        },
+        "prepare": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/command"
+          }
+        },
+        "setup": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/command"
+          }
+        },
+        "verify": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/command"
+          }
+        },
+        "cleanup": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/command"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [],
+      "if": {
+        "required": [
+          "packages"
+        ],
+        "properties": {
+          "packages": {
+            "minItems": 1
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "packageInstall"
+        ]
+      }
+    },
+    "launch": {
+      "type": "object",
+      "properties": {
+        "primaryId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "actions": {
+          "type": "array",
+          "maxItems": 65,
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "showUserShell": {
+          "type": "boolean"
+        },
+        "showAdminShell": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": []
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "argv": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\x00]*$",
+            "maxLength": 4096
+          },
+          "minItems": 1,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/guestPath"
+            }
+          ]
+        },
+        "workingDirectory": {
+          "$ref": "#/$defs/guestPath"
+        },
+        "environment": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z_0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[^\\x00]*$",
+            "maxLength": 4096
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kind": {
+          "enum": [
+            "terminal",
+            "wayland"
+          ]
+        },
+        "dbusSession": {
+          "type": "boolean"
+        },
+        "requiresFiles": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/guestPath"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "argv"
+      ]
+    }
+  }
+}
