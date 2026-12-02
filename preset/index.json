@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "assets": {
+        "assets/niri/config.kdl": "3677e13cf6b544ff3aacfce411161c06f5df4ceb55043dc8ab1f4831d4d7eb3f"
+      },
+      "base": "Fedora 45",
+      "id": "fedora-niri",
+      "manifest": "preset/fedora-niri/config.json",
+      "name": "Fedora 45 (Niri)",
+      "sha256": "9ce064267608cee0742423ddc61c5b00a8fb1600d6a305d06072e6952464ca6c",
+      "summary": "Fedora 45 with Niri, Foot and Fuzzel.",
+      "version": "1.0.0"
+    }
+  ],
+  "revision": "c77ebee84640ca933a65764c09499ce76f2814fc",
+  "schema": 1
+}

@@ -1,0 +1,10 @@
+{
+  "indexes": {
+    "preset": {
+      "path": "preset/index.json",
+      "sha256": "3303d36fb1a98c43c7e35a672ea061bea40a9cd0871c805ee67d4d1e195e9bdf"
+    }
+  },
+  "revision": "c77ebee84640ca933a65764c09499ce76f2814fc",
+  "schema": 1
+}
